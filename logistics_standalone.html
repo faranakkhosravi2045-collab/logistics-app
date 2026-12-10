@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>لجستیک‌پرو | مدیریت و شبیه‌سازی توزیع</title>
+<link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;700;800&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css">
+<style>
+/* ===== توکن‌های رنگی (روشن/تیره) ===== */
+:root{--bg:#eaf0f5;--card:#fff;--ink:#12212e;--mute:#5b6e7d;--line:#d8e1e8;--navy:#0b2a40;--navy2:#13405c;--acc:#0e8a8c;--acc2:#0a6b6d;--amber:#f08c00;--danger:#c23b3b;--input:#f4f8fb;--sh:0 4px 18px rgba(11,42,64,.10);
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#08141d;--card:#102431;--ink:#e6eef3;--mute:#8fa4b3;--line:#244052;--input:#0b1a24;--navy:#061620;--sh:0 4px 18px rgba(0,0,0,.4)}}
+:root[data-theme="dark"]{--bg:#08141d;--card:#102431;--ink:#e6eef3;--mute:#8fa4b3;--line:#244052;--input:#0b1a24;--navy:#061620;--sh:0 4px 18px rgba(0,0,0,.4)}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:'Vazirmatn',Tahoma,sans-serif;font-size:14px;line-height:1.7}
+svg.i{width:19px;height:19px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+/* ===== چیدمان و منو ===== */
+.app{display:grid;grid-template-columns:240px 1fr;min-height:100vh}
+aside{background:linear-gradient(180deg,var(--navy),#0f3550);color:#cfe0ea;padding:20px 14px;position:sticky;top:0;height:100vh;display:flex;flex-direction:column;gap:6px}
+.brand{display:flex;gap:10px;align-items:center;font-weight:800;font-size:18px;color:#fff;padding:2px 8px 18px;border-bottom:1px solid #ffffff22;margin-bottom:12px}
+.brand i{background:#3fd0d2;color:#06222f;width:36px;height:36px;border-radius:10px;display:grid;place-items:center}
+.brand small{display:block;font-weight:400;font-size:11px;color:#8fb0c4}
+.nav{display:flex;align-items:center;gap:11px;background:none;border:0;color:inherit;font:inherit;text-align:right;padding:11px 13px;border-radius:10px;cursor:pointer;transition:.2s}
+.nav:hover{background:#ffffff14;transform:translateX(-4px)}
+.nav.on{background:#3fd0d2;color:#06222f;font-weight:700}
+.reset{margin-top:auto;display:flex;gap:9px;align-items:center;justify-content:center;background:#ffffff10;color:#ffb4b4;border:1px solid #ffffff22;border-radius:10px;padding:10px;font:inherit;cursor:pointer;transition:.2s}
+.reset:hover{background:#c23b3b;color:#fff}
+main{padding:24px;min-width:0}
+h1{font-size:21px;margin:0 0 16px;font-weight:800}
+h2{font-size:15px;margin:0 0 12px;font-weight:700}
+.tab{display:none}.tab.on{display:block}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px;margin-bottom:16px}
+.stat,.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:var(--sh)}
+.stat{padding:15px 17px}.stat span{color:var(--mute);font-size:12px}.stat b{display:block;font-size:23px;margin-top:2px}
+.stat.main{background:linear-gradient(135deg,var(--navy2),var(--navy));color:#fff;border:0}.stat.main span{color:#9bbccd}
+.panel{padding:18px;margin-bottom:16px}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:end}.row>div{flex:1 1 160px}
+label{display:block;font-size:12px;color:var(--mute);margin-bottom:3px}
+input[type=text],input[type=number]{width:100%;font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:9px;background:var(--input);color:var(--ink)}
+select{font:inherit;padding:7px 9px;border:1px solid var(--line);border-radius:9px;background:var(--input);color:var(--ink)}textarea{width:100%;min-height:80px;font:inherit;padding:8px;border:1px solid var(--line);border-radius:9px;background:var(--input);color:var(--ink)}
+input:focus{outline:2px solid var(--acc);border-color:transparent}
+.btn{display:inline-flex;gap:8px;align-items:center;font:inherit;border:0;border-radius:10px;padding:10px 18px;background:var(--acc);color:#fff;cursor:pointer;font-weight:500;transition:.2s}
+.btn:hover{background:var(--acc2);transform:translateY(-1px)}
+.btn.alt{background:var(--navy2)}.btn.ghost{background:none;color:var(--acc);border:1px solid var(--acc)}.btn.bad{background:var(--danger)}
+.btn:disabled{opacity:.5;cursor:not-allowed;transform:none}.btn.go{padding:12px 28px;font-size:15px}
+.tw{overflow-x:auto}table{width:100%;border-collapse:collapse;min-width:600px}
+th{font-size:12px;color:var(--mute);font-weight:500;text-align:right;padding:7px;border-bottom:2px solid var(--line)}
+td{padding:6px;border-bottom:1px solid var(--line)}td input{min-width:72px}
+.x{background:none;border:0;color:var(--danger);cursor:pointer;font-size:19px}
+/* ===== اولویت مشتری ===== */
+.prio{border:2px solid var(--acc)}
+.pv{display:flex;justify-content:space-between;align-items:end;margin-bottom:6px}
+.pv div{font-size:13px;color:var(--mute)}.pv b{display:block;font-size:26px;color:var(--ink)}
+input[type=range]{width:100%;height:10px;border-radius:99px;appearance:none;-webkit-appearance:none;background:linear-gradient(90deg,#1c7ed6,var(--acc),var(--amber));outline:0}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;border-radius:50%;background:#fff;border:4px solid var(--navy2);box-shadow:var(--sh);cursor:pointer}
+input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;background:#fff;border:4px solid var(--navy2);cursor:pointer}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.chip{border:1px solid var(--line);background:var(--input);color:var(--ink);border-radius:99px;padding:4px 14px;font:inherit;cursor:pointer}.chip:hover{border-color:var(--acc)}
+.note{font-size:12px;color:var(--mute);margin-top:8px}
+.tag{display:inline-block;padding:1px 9px;border-radius:99px;font-size:12px;background:#c23b3b22;color:var(--danger)}.tag.ok{background:#0e8a8c22;color:var(--acc)}
+.muted{color:var(--mute)}
+/* ===== نقشه و نمودار ===== */
+#map{height:440px;border-radius:12px;direction:ltr;background:#dfe7ec}
+.pin{display:block;width:16px;height:16px;border-radius:50%;border:3px solid #fff;box-shadow:0 1px 5px #0007}.pin.red{background:#e03131;width:24px;height:24px}.pin.blue{background:#1c7ed6}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:12px;color:var(--mute);margin-top:8px}.legend s{display:inline-block;width:22px;border-top:3px solid;vertical-align:middle;margin-inline-end:5px}
+.charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}.cv{position:relative;height:270px}
+.toast{position:fixed;bottom:calc(18px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);background:var(--navy);color:#fff;padding:10px 18px;border-radius:10px;opacity:0;transition:.25s;pointer-events:none;z-index:3000}.toast.on{opacity:1}
+.modal{position:fixed;inset:0;background:#000a;display:none;place-items:center;z-index:2500;padding:20px}.modal.on{display:grid}
+.modal div{background:var(--card);border-radius:16px;padding:24px;max-width:380px;box-shadow:var(--sh)}.modal .row{margin-top:16px;justify-content:flex-end}
+/* ===== Leaflet (CSS حداقلیِ درون‌خطی) ===== */
+.leaflet-container{overflow:hidden;position:relative;outline:0}
+.leaflet-pane,.leaflet-tile,.leaflet-marker-icon,.leaflet-layer,.leaflet-pane>svg,.leaflet-control-container .leaflet-top{position:absolute;left:0;top:0}
+.leaflet-tile{max-width:none!important;max-height:none!important;user-select:none}
+.leaflet-map-pane{z-index:1}.leaflet-tile-pane{z-index:200}.leaflet-overlay-pane{z-index:400}.leaflet-marker-pane{z-index:600}.leaflet-popup-pane{z-index:700}
+.leaflet-overlay-pane svg{overflow:visible}.leaflet-marker-icon{display:block}.leaflet-interactive{cursor:pointer}
+.leaflet-top,.leaflet-bottom{position:absolute;z-index:1000;pointer-events:none}.leaflet-top{top:0}.leaflet-bottom{bottom:0}.leaflet-left{left:0}.leaflet-right{right:0}
+.leaflet-control{position:relative;pointer-events:auto;clear:both;float:left;margin:10px}.leaflet-right .leaflet-control{float:right}
+.leaflet-bar a{display:block;width:30px;height:30px;line-height:30px;text-align:center;background:#fff;color:#123;text-decoration:none;font-size:18px;border-bottom:1px solid #ccc}
+.leaflet-bar{border-radius:8px;overflow:hidden;box-shadow:0 1px 5px #0005}
+.leaflet-control-attribution{background:#fffc;font-size:10px;padding:0 6px;margin:0;color:#333}
+.leaflet-popup{position:absolute;text-align:center;margin-bottom:20px}
+.leaflet-popup-content-wrapper{padding:1px;border-radius:12px;background:var(--card);color:var(--ink);box-shadow:0 3px 14px #0005}
+.leaflet-popup-content{margin:12px 16px;direction:rtl;text-align:right;font-family:inherit;min-width:160px}
+.leaflet-popup-tip-container{width:40px;height:20px;position:absolute;left:50%;margin-left:-20px;overflow:hidden;pointer-events:none}
+.leaflet-popup-tip{width:17px;height:17px;margin:-10px auto 0;transform:rotate(45deg);background:var(--card)}
+.leaflet-popup-close-button{position:absolute;top:2px;right:6px;color:var(--mute);text-decoration:none;font-size:18px}
+/* ===== ارتقای ظاهر ===== */
+body{background:radial-gradient(900px 420px at 85% -5%,rgba(14,138,140,.16),transparent 60%),var(--bg)}
+aside{box-shadow:-6px 0 24px rgba(6,22,32,.25)}
+.nav{position:relative}.nav.on::before{content:"";position:absolute;inset-inline-start:-14px;top:20%;bottom:20%;width:4px;border-radius:4px;background:#3fd0d2}
+.nav.on{box-shadow:0 6px 16px rgba(63,208,210,.28)}
+h1{letter-spacing:-.2px;padding-bottom:10px;border-bottom:1px solid var(--line)}
+.stat{position:relative;overflow:hidden;transition:.2s}.stat:hover{transform:translateY(-3px)}
+.stat::after{content:"";position:absolute;inset-inline-start:0;top:0;bottom:0;width:4px;background:var(--acc)}.stat.main::after{background:#3fd0d2}
+.stat b{font-weight:800;letter-spacing:-.3px}
+.panel h2{display:flex;align-items:center;gap:8px}.panel h2::before{content:"";width:4px;height:16px;border-radius:3px;background:var(--acc)}
+.panel{transition:box-shadow .2s}.panel:hover{box-shadow:0 8px 26px rgba(11,42,64,.14)}
+tbody tr:nth-child(even){background:color-mix(in srgb,var(--input) 70%,transparent)}tbody tr:hover{background:color-mix(in srgb,var(--acc) 10%,transparent)}
+th{position:sticky;top:0;background:var(--card);z-index:1}
+.btn{background:linear-gradient(135deg,var(--acc),#0a7b9a);box-shadow:0 4px 12px rgba(14,138,140,.3)}
+.btn.go{box-shadow:0 6px 18px rgba(14,138,140,.4)}
+#map{box-shadow:inset 0 0 0 1px var(--line)}
+/* ===== چاپ / گزارش PDF ===== */
+@media print{aside,.toast,.modal,.btn,.x,.cards{display:none!important}.app{display:block}main{padding:0}.tab{display:none!important}#t-rep{display:block!important}body{background:#fff;color:#000}.panel{box-shadow:none;border:0}table{min-width:0}}
+@media(max-width:820px){.app{grid-template-columns:1fr}aside{position:static;height:auto;flex-direction:row;overflow-x:auto;padding:10px}.brand{display:none}.nav,.reset{white-space:nowrap}.reset{margin:0}main{padding:14px}}
+</style>
+</head>
+<body>
+<div class="app">
+<!-- ===== منوی کناری ===== -->
+<aside>
+ <div class="brand"><i><svg class="i" viewBox="0 0 24 24"><path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2M15 18H9M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.62l-3.48-4.35A1 1 0 0 0 17.52 8H14"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/></svg></i><span>لجستیک‌پرو<small>شبیه‌سازی توزیع کالا</small></span></div>
+ <button class="nav on" data-t="dash"><svg class="i" viewBox="0 0 24 24"><path d="M3 12l9-9 9 9M5 10v10h14V10"/></svg>داشبورد</button>
+ <button class="nav" data-t="sim"><svg class="i" viewBox="0 0 24 24"><circle cx="6" cy="19" r="3"/><path d="M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15"/><circle cx="18" cy="5" r="3"/></svg>شبیه‌سازی توزیع</button>
+ <button class="nav" data-t="fleet"><svg class="i" viewBox="0 0 24 24"><path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2M15 18H9M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.62l-3.48-4.35A1 1 0 0 0 17.52 8H14"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/></svg>مدیریت ناوگان</button>
+ <button class="nav" data-t="rep"><svg class="i" viewBox="0 0 24 24"><path d="M3 3v18h18M7 16v-5M12 16V8M17 16v-8"/></svg>گزارش‌ها</button>
+ <button class="nav" data-t="ord"><svg class="i" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg>سفارش‌ها</button>
+ <button class="nav" data-t="inv"><svg class="i" viewBox="0 0 24 24"><path d="M3 8l9-5 9 5v9l-9 5-9-5zM3 8l9 5 9-5M12 13v9"/></svg>انبار و موجودی</button>
+ <button class="nav" data-t="set"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/></svg>تنظیمات و راهنما</button>
+ <button class="nav" data-t="exp"><svg class="i" viewBox="0 0 24 24"><path d="M12 3v12m0 0-4-4m4 4 4-4M4 17v3h16v-3"/></svg>خروجی داده‌ها</button>
+ <span class="tag ok" style="text-align:center;margin-bottom:6px">ذخیره‌ی خودکار در مرورگر</span>
+ <button class="reset" id="reset"><svg class="i" viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg>پاک کردن حافظه</button>
+</aside>
+
+<main>
+<!-- ===== تب شبیه‌سازی ===== -->
+<!-- داشبورد -->
+<section class="tab on" id="t-dash"><h1>داشبورد</h1><div id="d-alert"></div><div class="cards" id="d-cards"></div><div class="panel"><h2>روند هزینه شبیه‌سازی‌های اخیر</h2><div class="cv"><canvas id="ch-trend"></canvas></div></div></section>
+<section class="tab" id="t-sim">
+ <h1>شبیه‌سازی توزیع</h1>
+ <div class="cards">
+  <div class="stat main"><span>موجودی انبار (واحد)</span><b id="c-stock"></b></div>
+  <div class="stat"><span>تعداد فروشگاه‌ها</span><b id="c-n"></b></div>
+  <div class="stat"><span>هزینه آخرین شبیه‌سازی (تومان)</span><b id="c-cost">—</b></div>
+  <div class="stat"><span>کل سفرها / مسافت (کم)</span><b id="c-dist">—</b></div>
+ </div>
+
+ <!-- اولویت مشتری -->
+ <div class="panel prio">
+  <h2>اولویت مشتری</h2>
+  <div class="pv"><div>برای من هزینه مهم‌تر است<b id="v-c"></b></div><div style="text-align:left">برای من زمان ارسال مهم‌تر است<b id="v-t"></b></div></div>
+  <input type="range" id="r" min="0" max="100" style="direction:ltr" aria-label="اولویت مشتری">
+  <div class="chips"><button class="chip" data-p="100">ارزان‌ترین</button><button class="chip" data-p="50">متعادل</button><button class="chip" data-p="0">سریع‌ترین</button></div>
+  <p class="note" id="hint"></p>
+ </div>
+
+ <div class="panel">
+  <h2>انبار مبدأ</h2>
+  <div class="row">
+   <div><label>موجودی انبار</label><input type="number" id="in-stock" min="0"></div>
+   <div><label>عرض جغرافیایی</label><input type="number" id="in-wlat" step="0.0001"></div>
+   <div><label>طول جغرافیایی</label><input type="number" id="in-wlng" step="0.0001"></div>
+   <div><label>هزینه دستی برای مقایسه (تومان)</label><input type="number" id="in-manual" min="0" placeholder="خالی = محاسبه خودکار"></div>
+  </div>
+ </div>
+
+ <div class="panel">
+  <h2>فروشگاه‌ها و سفارش‌ها</h2>
+  <div class="tw"><table><thead><tr><th>نام فروشگاه</th><th>عرض</th><th>طول</th><th>مقدار سفارش</th><th></th></tr></thead><tbody id="st-body"></tbody></table></div>
+  <div class="row" style="margin-top:14px"><button class="btn ghost" id="add-store">افزودن فروشگاه</button><button class="btn go" id="run">اجرای شبیه‌سازی</button></div>
+ </div>
+
+ <div class="panel"><h2>مقایسه سناریوها</h2><button class="btn alt" id="cmp">مقایسه سه اولویت (ارزان، متعادل، سریع)</button>
+ <div id="cmp-wrap" class="tw" hidden style="margin-top:12px"><table><thead><tr><th>اولویت</th><th>هزینه کل</th><th>مسافت (کم)</th><th>سفرها</th><th>زمان کل (دقیقه)</th><th>بی‌سرویس</th></tr></thead><tbody id="cmp-body"></tbody></table></div><p class="note">مقایسه فقط محاسبه می‌کند و از موجودی کم نمی‌کند.</p></div>
+ <div class="panel" id="res" hidden>
+  <h2>نتیجه تخصیص</h2>
+  <div class="tw"><table><thead><tr><th>کامیون</th><th>تعداد سفر</th><th>فروشگاه‌ها (مقدار تحویل)</th><th>مسافت با برگشت (کم)</th><th>زمان (دقیقه)</th><th>هزینه (تومان)</th></tr></thead><tbody id="res-body"></tbody></table></div>
+  <p id="unserved" class="note"></p>
+ </div>
+
+ <div class="panel"><h2>نقشه مسیرها</h2><div id="map"></div>
+  <div class="legend"><span><s style="border-color:#e03131"></s>انبار</span><span><s style="border-color:#1c7ed6"></s>فروشگاه</span><span><s style="border-color:#0e8a8c"></s>مسیر رفت (رنگ هر کامیون)</span><span><s style="border-color:#f08c00;border-top-style:dashed"></s>مسیر برگشت به انبار</span></div>
+  <p class="note">کاشی‌های خیابان از OpenStreetMap بارگذاری می‌شوند و به اینترنت نیاز دارند.</p></div>
+
+ <div class="charts">
+  <div class="panel"><h2>هزینه بهینه در برابر هزینه دستی</h2><div class="cv"><canvas id="ch-cost"></canvas></div></div>
+  <div class="panel"><h2>مقایسه مسافت‌ها</h2><div class="cv"><canvas id="ch-dist"></canvas></div></div>
+ </div>
+</section>
+
+<!-- ===== ناوگان ===== -->
+<section class="tab" id="t-fleet">
+ <h1>مدیریت ناوگان</h1>
+ <div class="panel">
+  <div class="tw"><table><thead><tr><th>نام کامیون</th><th>ظرفیت</th><th>هزینه ثابت هر سفر</th><th>هزینه هر کیلومتر</th><th>سرعت (کم/ساعت)</th><th></th></tr></thead><tbody id="fl-body"></tbody></table></div>
+  <div class="row" style="margin-top:14px"><button class="btn ghost" id="add-truck">افزودن کامیون</button></div>
+  <p class="note">هزینه هر سفر = هزینه ثابت + (مسافت رفت و برگشت × هزینه هر کیلومتر)</p>
+ </div>
+</section>
+
+<!-- ===== گزارش‌ها ===== -->
+<section class="tab" id="t-rep">
+ <h1>گزارش‌ها</h1>
+ <div class="panel"><div class="tw"><table><thead><tr><th>تاریخ (شمسی)</th><th>ساعت</th><th>اولویت هزینه</th><th>سفرها</th><th>مسافت کل (کم)</th><th>هزینه کل (تومان)</th><th>فروشگاه بی‌سرویس</th></tr></thead><tbody id="rp-body"></tbody></table></div></div>
+</section>
+
+<!-- ===== خروجی ===== -->
+<!-- سفارش‌ها -->
+<section class="tab" id="t-ord"><h1>مدیریت سفارش‌ها</h1>
+ <div class="panel"><div class="tw"><table><thead><tr><th>فروشگاه</th><th>مقدار</th><th>پنجره تحویل</th><th>تاریخ ثبت</th><th>وضعیت</th></tr></thead><tbody id="od-body"></tbody></table></div>
+  <p class="note">شبیه‌سازی فقط سفارش‌های غیر «تحویل‌شده» را برنامه‌ریزی می‌کند و پس از تحویل کامل، وضعیت را خودکار تغییر می‌دهد. پنجره تحویل (مثلاً ۹ تا ۱۲) در برنامه‌ریزی رعایت می‌شود: فروشگاهی که کامیون بعد از پایان پنجره‌اش به آن می‌رسد سرویس نمی‌گیرد. ساعت شروع کار در تنظیمات است.</p>
+  <div class="row" style="margin-top:10px"><button class="btn ghost" id="reopen">بازگشایی همه سفارش‌ها</button></div></div>
+ <div class="panel"><h2>ورود دسته‌جمعی (CSV)</h2><textarea id="imp" placeholder="هر سطر: نام, عرض, طول, مقدار&#10;مثال: سعادت‌آباد, 35.78, 51.37, 400"></textarea><div class="row" style="margin-top:10px"><button class="btn" id="imp-btn">افزودن به فروشگاه‌ها</button></div></div></section>
+<!-- انبار -->
+<section class="tab" id="t-inv"><h1>انبار و موجودی</h1>
+ <div class="panel"><div class="row"><div><label>افزودن موجودی (ورود کالا)</label><input type="number" id="add-q" min="1"></div><div><button class="btn" id="add-stock">ثبت ورود کالا</button></div></div></div>
+ <div class="panel"><h2>تاریخچه ورود و خروج</h2><div class="tw"><table><thead><tr><th>زمان (شمسی)</th><th>شرح</th><th>تغییر</th><th>موجودی پس از تغییر</th></tr></thead><tbody id="lg-body"></tbody></table></div></div></section>
+<!-- تنظیمات -->
+<section class="tab" id="t-set"><h1>تنظیمات و راهنما</h1>
+ <div class="panel"><div class="row"><div><label>ضریب جاده (نسبت به فاصله هوایی)</label><input type="number" id="s-road" step="0.05" min="1"></div><div><label>زمان بارگیری هر سفر (دقیقه)</label><input type="number" id="s-load" min="0"></div><div><label>سقف ساعت کار هر کامیون (۰ = نامحدود)</label><input type="number" id="s-shift" min="0"></div><div><label>ساعت شروع کار (۰ تا ۲۳)</label><input type="number" id="s-start" min="0" max="23"></div><div><label>حد هشدار موجودی</label><input type="number" id="s-low" min="0"></div><div><label>واحد پول</label><input type="text" id="s-cur"></div><div><label>تم</label><select id="s-theme"><option value="">خودکار</option><option value="light">روشن</option><option value="dark">تیره</option></select></div></div></div>
+ <div class="panel"><h2>الگوریتم چطور تصمیم می‌گیرد؟</h2><p>برای هر کامیون یک سفر کاندید ساخته می‌شود. امتیاز هر کاندید ترکیبی از هزینه به‌ازای هر واحد بار و زمان پایان کار کامیون است که وزن آن‌ها را اسلایدر اولویت مشتری تعیین می‌کند. بهترین امتیاز سفر را می‌گیرد؛ کامیون پس از تحویل به انبار برمی‌گردد و تا اتمام سفارش یا موجودی ادامه می‌دهد. مسافت‌ها تخمینی هستند (فاصله هوایی × ضریب جاده).</p></div></section>
+<section class="tab" id="t-exp">
+ <h1>خروجی داده‌ها</h1>
+ <div class="panel">
+  <div class="row" style="justify-content:flex-start">
+   <button class="btn" data-csv="fleet">دانلود ناوگان (CSV)</button>
+   <button class="btn" data-csv="hist">دانلود گزارش‌ها (CSV)</button>
+   <button class="btn alt" data-csv="sim">دانلود آخرین شبیه‌سازی (CSV)</button>
+  </div>
+  <p class="note">گزارش PDF: از مرورگر گزینه‌ی چاپ (Ctrl+P) ← ذخیره به‌صورت PDF را بزنید؛ فقط جدول گزارش‌ها چاپ می‌شود.</p><p class="note" id="dl-note">فایل‌ها با کدگذاری UTF-8 (سازگار با اکسل) ساخته می‌شوند.</p>
+ </div>
+</section>
+</main>
+</div>
+
+<div class="modal" id="modal"><div><h2>آیا مطمئن هستید؟</h2><p class="muted">ناوگان، فروشگاه‌ها، سفارش‌ها، گزارش‌ها و تنظیمات از حافظه‌ی مرورگر پاک و به حالت اولیه برگردانده می‌شوند. این کار قابل بازگشت نیست.</p>
+ <div class="row"><button class="btn ghost" id="m-no">خیر، انصراف</button><button class="btn bad" id="m-yes">بله، پاک کن</button></div></div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ============ ابزارهای کمکی ============ */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const f0=n=>Math.round(n).toLocaleString('fa-IR');
+const f1=n=>n.toLocaleString('fa-IR',{maximumFractionDigits:1});
+const COLORS=['#0e8a8c','#7048e8','#c2255c','#2f9e44','#1971c2','#e8590c'];
+const RETURN_COLOR='#f08c00';
+/* تنظیمات قابل‌ویرایش (ضریب جاده، بارگیری، شیفت، هشدار، واحد پول، تم) */
+const cfg=()=>({road:1.3,load:15,shift:0,start:8,low:500,cur:'تومان',theme:'',...((S&&S.set)||{})});
+
+/* ============ وضعیت و ذخیره‌سازی دائمی (localStorage) ============ */
+const KEY='logistics_pro_v2';
+const defaults=()=>({log:[],set:{},stock:50000,wh:{lat:35.65,lng:51.40},manual:'',w:50,last:null,history:[],
+ fleet:[{name:'نیسان',cap:800,fixed:400000,perKm:18000,speed:60},{name:'کامیونت',cap:1500,fixed:700000,perKm:26000,speed:50},{name:'کامیون سنگین',cap:3000,fixed:1300000,perKm:40000,speed:42}],
+ stores:[{name:'شهرک غرب',lat:35.7585,lng:51.368,qty:600},{name:'ونک',lat:35.757,lng:51.409,qty:450},{name:'تجریش',lat:35.804,lng:51.431,qty:700},{name:'میدان آزادی',lat:35.699,lng:51.338,qty:500},{name:'شهرری',lat:35.59,lng:51.435,qty:900},{name:'پونک',lat:35.764,lng:51.334,qty:350}]});
+function load(){try{const r=localStorage.getItem(KEY);if(r){const o=JSON.parse(r);if(o&&Array.isArray(o.fleet)&&Array.isArray(o.stores))return {...defaults(),...o}}}catch(e){}return defaults()}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+let S=load();
+
+/* ============ مسافت (هاورساین × ضریب جاده) ============ */
+function hav(a,b){const R=6371,r=Math.PI/180,dl=(b.lat-a.lat)*r,dn=(b.lng-a.lng)*r;
+ const x=Math.sin(dl/2)**2+Math.cos(a.lat*r)*Math.cos(b.lat*r)*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(x))*cfg().road}
+
+/* ============ الگوریتم شبیه‌سازی: چندسفره + مسیر برگشت ============
+ wc = وزن هزینه، wt = وزن زمان (از اسلایدر اولویت مشتری).
+ در هر مرحله برای هر کامیون یک سفر کاندید ساخته می‌شود؛ امتیاز =
+ wc × (هزینه به‌ازای هر واحد کالا) + wt × (زمان پایان کار کامیون).
+ کامیونی که امتیاز کمتری دارد سفر را می‌گیرد. تکرار تا تمام شدن سفارش یا موجودی. */
+function simulate(dry,wo){
+ const wc=(wo??S.w)/100, wt=1-wc, st=S.stores, rem=st.map(s=>s.status==='done'?0:s.qty);
+ let stock=S.stock;
+ const maxD=Math.max(1,...st.map(s=>hav(S.wh,s)));
+ const T=S.fleet.map((t,i)=>({i,t,time:0,n:0}));
+ const trips=[];
+ // ساخت یک سفر آزمایشی برای یک کامیون
+ function build(tr){
+  const t=tr.t,cap=Math.min(t.cap,stock);if(cap<=0)return null;
+  const r=rem.slice();let pos=S.wh,load=0,dist=0;const stops=[];
+  while(load<cap){
+   let bi=-1,bk=1e18;
+   st.forEach((s,i)=>{if(r[i]<=0)return;const w=win(s);if(w&&cfg().start*60+tr.time+cfg().load+(dist+hav(pos,s))/t.speed*60>w[1]*60)return; /* پنجره تحویل */ const k=wt*hav(pos,s)/maxD-wc*Math.min(r[i],cap-load)/cap;if(k<bk){bk=k;bi=i}});
+   if(bi<0)break;
+   const take=Math.min(r[bi],cap-load);dist+=hav(pos,st[bi]);load+=take;r[bi]-=take;pos=st[bi];
+   stops.push({i:bi,take,cum:dist});
+  }
+  if(!load)return null;
+  const ret=hav(pos,S.wh);dist+=ret;
+  const tm=cfg().load+dist/t.speed*60;if(cfg().shift&&tr.time+tm>cfg().shift*60)return null; // سقف شیفت
+  return {tr,load,dist,ret,stops,cost:t.fixed+dist*t.perKm,time:tm};
+ }
+ for(let g=0;g<500&&stock>0&&rem.some(x=>x>0);g++){
+  const c=T.map(build).filter(Boolean);if(!c.length)break;
+  const pu=c.map(x=>x.cost/x.load),fin=c.map(x=>x.tr.time+x.time);
+  const mp=Math.max(...pu),mf=Math.max(...fin);
+  let bi=0,bs=1e18;c.forEach((x,k)=>{const sc=wc*pu[k]/mp+wt*fin[k]/mf;if(sc<bs){bs=sc;bi=k}});
+  const x=c[bi],start=x.tr.time;
+  x.tr.time+=x.time;x.tr.n++;stock-=x.load;
+  x.stops.forEach(p=>rem[p.i]-=p.take);
+  trips.push({ti:x.tr.i,truck:x.tr.t.name,n:x.tr.n,load:x.load,dist:x.dist,ret:x.ret,cost:x.cost,time:x.time,
+   stops:x.stops.map(p=>({name:st[p.i].name,lat:st[p.i].lat,lng:st[p.i].lng,take:p.take,cum:p.cum,eta:start+cfg().load+p.cum/x.tr.t.speed*60}))});
+ }
+ // جمع‌بندی هر کامیون
+ const rows=T.filter(tr=>tr.n).map(tr=>{const ts=trips.filter(t=>t.ti===tr.i);
+  return {i:tr.i,name:tr.t.name,n:tr.n,dist:ts.reduce((a,t)=>a+t.dist,0),cost:ts.reduce((a,t)=>a+t.cost,0),time:tr.time,
+   stops:ts.flatMap(t=>t.stops.map(p=>`${p.name} (${f0(p.take)})`)).join('، ')}});
+ const cost=rows.reduce((a,r)=>a+r.cost,0),dist=rows.reduce((a,r)=>a+r.dist,0);
+ // خط پایه: ارسال جداگانه رفت‌وبرگشتی به هر فروشگاه با ارزان‌ترین کامیون
+ let base=0,direct=0;
+ st.forEach(s=>{const d=hav(S.wh,s);let bc=1e18,bd=0;
+  S.fleet.forEach(t=>{if(t.cap<=0)return;const k=Math.ceil(s.qty/t.cap),c=k*(t.fixed+2*d*t.perKm);if(c<bc){bc=c;bd=k*2*d}});
+  if(bc<1e18){base+=bc;direct+=bd}});
+ const manual=S.manual!==''&&+S.manual>0?+S.manual:base;
+ const unserved=st.map((s,i)=>({name:s.name,left:rem[i]})).filter(x=>x.left>0);
+ if(dry)return {cost,dist,trips:trips.length,span:Math.max(0,...T.map(t=>t.time)),unserved:unserved.length};
+ const delivered=S.stock-stock;S.stock=stock;
+ S.log.unshift({t:stamp(),txt:'خروج برای توزیع',q:-delivered,bal:stock});S.log=S.log.slice(0,200);
+ st.forEach((s,i)=>{if(s.qty>0&&rem[i]<=0)s.status='done'});
+ const d=new Date();
+ S.history.unshift({date:d.toLocaleDateString('fa-IR-u-ca-persian'),time:d.toLocaleTimeString('fa-IR'),w:S.w,trips:trips.length,dist,cost,unserved:unserved.length});
+ S.history=S.history.slice(0,200);
+ S.last={trips,rows,unserved,cost,dist,manual,direct,delivered};
+ save();render();toast(`شبیه‌سازی انجام شد؛ ${f0(delivered)} واحد از انبار کسر شد`);
+}
+
+/* ============ نمایش ============ */
+function render(){
+ $('#c-stock').textContent=f0(S.stock);$('#c-n').textContent=f0(S.stores.length);
+ $('#in-stock').value=S.stock;$('#in-wlat').value=S.wh.lat;$('#in-wlng').value=S.wh.lng;$('#in-manual').value=S.manual;
+ prio();
+ const L=S.last;
+ $('#c-cost').textContent=L?f0(L.cost):'—';$('#c-dist').textContent=L?`${f0(L.trips.length)} سفر / ${f1(L.dist)}`:'—';
+ $('#st-body').innerHTML=S.stores.map((s,i)=>`<tr><td><input type="text" data-l="stores" data-i="${i}" data-k="name" value="${esc(s.name)}"></td>`+['lat','lng','qty'].map(k=>`<td><input type="number" ${k==='qty'?'min="0"':'step="0.0001"'} data-l="stores" data-i="${i}" data-k="${k}" value="${s[k]}"></td>`).join('')+`<td><button class="x" data-del="stores" data-i="${i}" title="حذف">×</button></td></tr>`).join('')||'<tr><td colspan="5" class="muted">فروشگاهی ثبت نشده است؛ یکی اضافه کنید.</td></tr>';
+ $('#fl-body').innerHTML=S.fleet.map((t,i)=>`<tr><td><input type="text" data-l="fleet" data-i="${i}" data-k="name" value="${esc(t.name)}"></td>`+['cap','fixed','perKm','speed'].map(k=>`<td><input type="number" min="1" data-l="fleet" data-i="${i}" data-k="${k}" value="${t[k]}"></td>`).join('')+`<td><button class="x" data-del="fleet" data-i="${i}" title="حذف">×</button></td></tr>`).join('')||'<tr><td colspan="6" class="muted">ناوگانی ثبت نشده است.</td></tr>';
+ $('#rp-body').innerHTML=S.history.map(h=>`<tr><td>${h.date}</td><td>${h.time}</td><td>${f0(h.w)}٪</td><td>${f0(h.trips)}</td><td>${f1(h.dist)}</td><td>${f0(h.cost)}</td><td><span class="tag ${h.unserved?'':'ok'}">${f0(h.unserved)}</span></td></tr>`).join('')||'<tr><td colspan="7" class="muted">هنوز شبیه‌سازی‌ای اجرا نشده است.</td></tr>';
+ $('#res').hidden=!L;
+ if(L){
+  $('#res-body').innerHTML=L.rows.map(r=>`<tr><td><b style="color:${COLORS[r.i%6]}">●</b> ${esc(r.name)}</td><td><b>${f0(r.n)}</b></td><td>${esc(r.stops)}</td><td>${f1(r.dist)}</td><td>${f0(r.time)}</td><td>${f0(r.cost)}</td></tr>`).join('')||'<tr><td colspan="6" class="muted">هیچ سفری انجام نشد (موجودی صفر است؟).</td></tr>';
+  $('#unserved').innerHTML=L.unserved.length?'بدون سرویس کامل: '+L.unserved.map(u=>`${esc(u.name)} (${f0(u.left)} واحد مانده)`).join('، '):'<span class="tag ok">همه سفارش‌ها تحویل شد</span>';
+ }
+ drawMap();drawCharts();
+}
+function prio(){
+ $('#r').value=S.w;$('#v-c').textContent=f0(S.w)+'٪';$('#v-t').textContent=f0(100-S.w)+'٪';
+ $('#hint').textContent=S.w>=70?'کامیون‌های ارزان‌تر به‌ازای هر واحد بار انتخاب می‌شوند، حتی اگر ارسال کندتر شود.':S.w<=30?'سریع‌ترین کامیون‌ها و نزدیک‌ترین فروشگاه‌ها اولویت دارند، حتی با هزینه بیشتر.':'تعادل بین هزینه و زمان ارسال.';
+}
+
+/* ============ نقشه (کاشی‌های OpenStreetMap) ============ */
+let map,layer;
+function initMap(){
+ map=L.map('map',{attributionControl:true,zoomAnimation:false,fadeAnimation:false,markerZoomAnimation:false}).setView([S.wh.lat,S.wh.lng],11);
+ map.attributionControl.setPrefix(false);
+ L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(map);
+ layer=L.layerGroup().addTo(map);
+}
+const icon=c=>L.divIcon({className:'',html:`<span class="pin ${c}"></span>`,iconSize:c==='red'?[24,24]:[16,16],iconAnchor:c==='red'?[12,12]:[8,8],popupAnchor:[0,-10]});
+function drawMap(){
+ if(!map)return;layer.clearLayers();
+ const W=[S.wh.lat,S.wh.lng],pts=[W],L0=S.last;
+ S.stores.forEach(s=>{
+  const p=[s.lat,s.lng];pts.push(p);
+  const d=hav(S.wh,s);let html=`<b>${esc(s.name)}</b><br>سفارش: ${f0(s.qty)} واحد<br>مسافت از انبار: ${f1(d)} کم`;
+  const hits=L0?L0.trips.flatMap(t=>t.stops.filter(x=>x.name===s.name&&x.lat===s.lat&&x.lng===s.lng).map(x=>({t,x}))):[];
+  if(hits.length)html+=hits.map(h=>`<hr><span class="muted">${esc(h.t.truck)}، سفر ${f0(h.t.n)}</span><br>تحویل: ${f0(h.x.take)} واحد<br>ساعت رسیدن: ${clk(h.x.eta)} (${f0(h.x.eta)} دقیقه پس از شروع)`).join('');
+  else html+=`<br>زمان مستقیم تقریبی: ${f0(d/50*60)} دقیقه`;
+  L.marker(p,{icon:icon('blue')}).bindPopup(html).addTo(layer);
+ });
+ if(L0)L0.trips.forEach(t=>{
+  const c=COLORS[t.ti%6],ps=t.stops.map(s=>[s.lat,s.lng]);
+  L.polyline([W,...ps],{color:c,weight:4,opacity:.9}).addTo(layer);          // رفت
+  L.polyline([ps[ps.length-1],W],{color:RETURN_COLOR,weight:3,dashArray:'7 7',opacity:.9}).addTo(layer); // برگشت
+ });
+ L.marker(W,{icon:icon('red')}).bindPopup(`<b>انبار مرکزی</b><br>موجودی: ${f0(S.stock)} واحد`).addTo(layer);
+ map.fitBounds(L.latLngBounds(pts).pad(0.2),{animate:false});
+}
+
+/* ============ نمودارها ============ */
+let c1,c2;
+function drawCharts(){
+ if(!window.Chart)return;
+ const cs=getComputedStyle(document.documentElement);
+ Chart.defaults.font.family="Vazirmatn,Tahoma,sans-serif";Chart.defaults.color=cs.getPropertyValue('--mute').trim()||'#667';
+ const gr=cs.getPropertyValue('--line').trim()||'#ddd',L=S.last;
+ const opt=(leg)=>({responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{beginAtZero:true,grid:{color:gr}},x:{grid:{display:false}}}});
+ c1&&c1.destroy();c2&&c2.destroy();
+ c1=new Chart($('#ch-cost'),{type:'bar',data:{labels:['هزینه بهینه','هزینه دستی / پایه'],datasets:[{data:L?[Math.round(L.cost),Math.round(L.manual)]:[0,0],backgroundColor:['#0e8a8c','#e8590c'],borderRadius:8}]},options:opt()});
+ c2=new Chart($('#ch-dist'),{type:'bar',data:{labels:L?[...L.rows.map(r=>r.name),'ارسال جداگانه'] :[],datasets:[{data:L?[...L.rows.map(r=>+r.dist.toFixed(1)),+L.direct.toFixed(1)]:[],backgroundColor:L?[...L.rows.map(r=>COLORS[r.i%6]),'#8899a6']:[],borderRadius:8}]},options:opt()});
+}
+
+/* ============ رویدادها ============ */
+document.querySelectorAll('.nav').forEach(b=>b.onclick=()=>{
+ document.querySelectorAll('.nav').forEach(x=>x.classList.toggle('on',x===b));
+ document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('on',x.id==='t-'+b.dataset.t));
+ if(b.dataset.t==='sim'&&map){map.invalidateSize();drawMap()}
+});
+document.addEventListener('change',e=>{ // ویرایش جدول‌ها
+ const el=e.target,l=el.dataset.l;if(!l)return;
+ const o=S[l][+el.dataset.i],k=el.dataset.k;
+ o[k]=['name','win','status'].includes(k)?el.value:(+el.value||0);
+ if(l==='fleet'&&k!=='name')o[k]=Math.max(1,o[k]);
+ save();render();
+});
+document.addEventListener('click',e=>{
+ const d=e.target.closest('[data-del]');if(d){S[d.dataset.del].splice(+d.dataset.i,1);save();render()}
+ const p=e.target.closest('[data-p]');if(p){S.w=+p.dataset.p;save();prio()}
+});
+$('#in-stock').onchange=e=>{S.stock=Math.max(0,+e.target.value||0);save();render()};
+$('#in-wlat').onchange=e=>{S.wh.lat=+e.target.value||0;save();render()};
+$('#in-wlng').onchange=e=>{S.wh.lng=+e.target.value||0;save();render()};
+$('#in-manual').onchange=e=>{S.manual=e.target.value;save();render()};
+$('#r').oninput=e=>{S.w=+e.target.value;prio()};
+$('#r').onchange=save;
+$('#add-store').onclick=()=>{S.stores.push({name:'فروشگاه جدید',lat:+(S.wh.lat+0.05).toFixed(4),lng:+(S.wh.lng+0.03).toFixed(4),qty:200,date:stamp().split(' ')[0]});save();render()};
+$('#add-truck').onclick=()=>{S.fleet.push({name:'کامیون جدید',cap:1000,fixed:500000,perKm:20000,speed:50});save();render()};
+$('#run').onclick=()=>{
+ if(!S.stores.length)return toast('ابتدا حداقل یک فروشگاه اضافه کنید');
+ if(!S.fleet.length)return toast('ابتدا حداقل یک کامیون تعریف کنید');
+ if(S.stock<=0)return toast('موجودی انبار صفر است؛ موجودی را افزایش دهید');
+ simulate();
+};
+/* پاک کردن حافظه با تأییدیه */
+$('#reset').onclick=()=>$('#modal').classList.add('on');
+$('#m-no').onclick=()=>$('#modal').classList.remove('on');
+$('#m-yes').onclick=()=>{try{localStorage.removeItem(KEY)}catch(e){}S=defaults();save();$('#modal').classList.remove('on');render();toast('حافظه پاک شد')};
+
+/* ============ خروجی CSV (UTF-8 با BOM) ============ */
+/* دانلود فایل با Blob استاندارد مرورگر */
+function downloadFile(name,text){
+ const url=URL.createObjectURL(new Blob([text],{type:'text/csv;charset=utf-8;'}));
+ const a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();
+ setTimeout(()=>URL.revokeObjectURL(url),1500);
+}
+const csv=rows=>'\ufeff'+rows.map(r=>r.map(v=>{v=String(v);return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}).join(',')).join('\n');
+document.querySelectorAll('[data-csv]').forEach(b=>b.onclick=()=>{
+ const k=b.dataset.csv;let rows,name;
+ if(k==='fleet'){name='fleet.csv';rows=[['نام','ظرفیت','هزینه ثابت هر سفر','هزینه هر کیلومتر','سرعت'],...S.fleet.map(t=>[t.name,t.cap,t.fixed,t.perKm,t.speed])]}
+ else if(k==='hist'){name='reports.csv';rows=[['تاریخ شمسی','ساعت','اولویت هزینه (٪)','تعداد سفر','مسافت کل (کم)','هزینه کل (تومان)','فروشگاه بی‌سرویس'],...S.history.map(h=>[h.date,h.time,h.w,h.trips,h.dist.toFixed(1),Math.round(h.cost),h.unserved])]}
+ else{
+  if(!S.last)return toast('ابتدا یک شبیه‌سازی اجرا کنید');
+  name='simulation.csv';rows=[['کامیون','سفر','فروشگاه','تحویل','زمان رسیدن (دقیقه)','مسافت سفر با برگشت (کم)','هزینه سفر']];
+  S.last.trips.forEach(t=>t.stops.forEach(s=>rows.push([t.truck,t.n,s.name,s.take,Math.round(s.eta),t.dist.toFixed(1),Math.round(t.cost)])));
+  rows.push(['جمع','','','','',S.last.dist.toFixed(1),Math.round(S.last.cost)]);
+ }
+ try{downloadFile(name,csv(rows));toast('فایل دانلود شد')}catch(err){toast('دانلود فایل انجام نشد')}
+});
+
+let tT;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tT);tT=setTimeout(()=>t.classList.remove('on'),2800)}
+
+/* ============ داشبورد، سفارش‌ها، انبار، تنظیمات، مقایسه سناریو ============ */
+/* پنجره تحویل مثل «۹ تا ۱۲» → [9,12] */
+const win=s=>{const m=String(s.win||'').replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).match(/(\d{1,2})\D+(\d{1,2})/);return m?[+m[1],+m[2]]:null};
+const clk=m=>{const t=Math.round(cfg().start*60+m),p=n=>n.toLocaleString('fa-IR',{minimumIntegerDigits:2});return p(Math.floor(t/60)%24)+':'+p(t%60)};
+const stamp=()=>{const d=new Date();return d.toLocaleDateString('fa-IR-u-ca-persian')+' '+d.toLocaleTimeString('fa-IR')};
+let c3;
+function extras(){
+ const c=cfg(),L=S.last,ts=L?L.trips:[];
+ if(c.theme)document.documentElement.dataset.theme=c.theme;else delete document.documentElement.dataset.theme;
+ const ld=ts.reduce((a,t)=>a+t.load,0),cp=ts.reduce((a,t)=>a+(S.fleet[t.ti]||{cap:t.load}).cap,0);
+ const etas=ts.flatMap(t=>t.stops.map(s=>s.eta));
+ const K=[['موجودی انبار',f0(S.stock)],['هزینه هر واحد بار ('+c.cur+')',L&&ld?f0(L.cost/ld):'—'],['استفاده از ظرفیت کامیون‌ها',L&&cp?f0(ld/cp*100)+'٪':'—'],['میانگین زمان تحویل (دقیقه)',etas.length?f0(etas.reduce((a,b)=>a+b,0)/etas.length):'—'],['سفارش‌های باز',f0(S.stores.filter(s=>s.status!=='done').length)],['تعداد شبیه‌سازی‌ها',f0(S.history.length)]];
+ $('#d-cards').innerHTML=K.map((k,i)=>`<div class="stat${i?'':' main'}"><span>${k[0]}</span><b>${k[1]}</b></div>`).join('');
+ $('#d-alert').innerHTML=S.stock<=c.low?`<div class="panel"><span class="tag">هشدار</span> موجودی انبار (${f0(S.stock)}) به حد هشدار (${f0(c.low)}) رسیده است.</div>`:'';
+ $('#od-body').innerHTML=S.stores.map((s,i)=>`<tr><td>${esc(s.name)}</td><td>${f0(s.qty)}</td><td><input type="text" data-l="stores" data-i="${i}" data-k="win" value="${esc(s.win||'')}" placeholder="مثلاً ۹ تا ۱۲"></td><td>${s.date||'—'}</td><td><select data-l="stores" data-i="${i}" data-k="status">${[['','در انتظار'],['transit','در راه'],['done','تحویل‌شده']].map(o=>`<option value="${o[0]}"${(s.status||'')===o[0]?' selected':''}>${o[1]}</option>`).join('')}</select></td></tr>`).join('')||'<tr><td colspan="5" class="muted">سفارشی ثبت نشده است.</td></tr>';
+ $('#lg-body').innerHTML=S.log.map(l=>`<tr><td>${l.t}</td><td>${esc(l.txt)}</td><td>${l.q>0?'+':''}${f0(l.q)}</td><td>${f0(l.bal)}</td></tr>`).join('')||'<tr><td colspan="4" class="muted">هنوز تغییری در موجودی ثبت نشده است.</td></tr>';
+ [['road'],['load'],['shift'],['start'],['low'],['cur']].forEach(([k])=>$('#s-'+k).value=c[k]);$('#s-theme').value=c.theme;
+ if(window.Chart){c3&&c3.destroy();const h=S.history.slice(0,12).reverse();c3=new Chart($('#ch-trend'),{type:'line',data:{labels:h.map(x=>x.time),datasets:[{data:h.map(x=>Math.round(x.cost)),borderColor:'#0e8a8c',backgroundColor:'#0e8a8c33',fill:true,tension:.3}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}}}})}
+}
+const _r=render;render=function(){_r();extras()};
+$('#cmp').onclick=()=>{
+ if(!S.stores.length||!S.fleet.length)return toast('فروشگاه و کامیون لازم است');
+ const R=[['ارزان‌ترین',100],['متعادل',50],['سریع‌ترین',0]].map(([n,w])=>({n,...simulate(true,w)}));
+ const mc=Math.min(...R.map(r=>r.cost)),ms=Math.min(...R.map(r=>r.span));
+ $('#cmp-body').innerHTML=R.map(r=>`<tr><td>${r.n}</td><td>${f0(r.cost)}${r.cost===mc?' <span class="tag ok">کمترین</span>':''}</td><td>${f1(r.dist)}</td><td>${f0(r.trips)}</td><td>${f0(r.span)}${r.span===ms?' <span class="tag ok">سریع‌ترین</span>':''}</td><td>${f0(r.unserved)}</td></tr>`).join('');
+ $('#cmp-wrap').hidden=false;
+};
+$('#add-stock').onclick=()=>{const q=+$('#add-q').value;if(!(q>0))return toast('مقدار معتبر وارد کنید');S.stock+=q;S.log.unshift({t:stamp(),txt:'ورود کالا',q,bal:S.stock});$('#add-q').value='';save();render();toast('موجودی افزایش یافت')};
+$('#reopen').onclick=()=>{S.stores.forEach(s=>s.status='');save();render()};
+$('#imp-btn').onclick=()=>{let n=0;$('#imp').value.split('\n').forEach(l=>{const p=l.split(/[,،\t]/).map(x=>x.trim()),lat=+p[1],lng=+p[2],q=+p[3];if(p.length>=4&&p[0]&&isFinite(lat)&&isFinite(lng)&&q>0){S.stores.push({name:p[0],lat,lng,qty:q,date:stamp().split(' ')[0]});n++}});save();render();toast(n?f0(n)+' فروشگاه وارد شد':'سطر معتبری پیدا نشد')};
+['road','load','shift','start','low','cur','theme'].forEach(k=>$('#s-'+k).onchange=e=>{S.set={...S.set,[k]:(k==='cur'||k==='theme')?e.target.value:Math.max(0,+e.target.value||0)};save();render()});
+initMap();render();
+</script>
+</body>
+</html>
